@@ -4,6 +4,7 @@ import random
 from Entity import Entity
 from Map import Map
 from Items.DamageAura import DamageAura
+from Tests import Tests
 
 
 class GameManager:
@@ -13,6 +14,7 @@ class GameManager:
 
     TARGET_FPS = 120
     PLAYER_MOVE_INTERVAL = 0.08
+    PLAYER_ATTACK_INTERVAL = 0.5
     ENEMY_MOVE_INTERVAL = 0.45
     ENEMY_ATTACK_INTERVAL = 0.1
     SPAWN_INTERVAL = 4.5
@@ -35,12 +37,14 @@ class GameManager:
 
         self.last_frame_time = 0.0
         self.player_move_timer = 0.0
+        self.player_attack_timer = 0.0
         self.enemy_move_timer = 0.0
         self.enemy_attack_timer = 0.0
         self.spawn_timer = 0.0
         self.log_flush_timer = 0.0
         self.log_buffer = []
 
+        self.tests = Tests(self)
         self._bind_events()
 
     def _bind_events(self):
@@ -49,6 +53,9 @@ class GameManager:
 
     def _on_key_press(self, event):
         key = event.keysym.lower()
+        if key == "t":
+            self.tests.open_menu()
+            return
         if not self.keys.get(key):
             self.player_move_timer = self.PLAYER_MOVE_INTERVAL
         self.keys[key] = True
@@ -113,6 +120,9 @@ class GameManager:
         self.canvas.create_text(300, 220, text="Non Omnis Moriar: Ruins of Mora", fill="white", font=("Arial", 22, "bold"))
         btn_start = tk.Button(self.window, text="NEW GAME", font=("Arial", 14, "bold"), command=self.start_game)
         self.canvas.create_window(300, 300, window=btn_start)
+        self.canvas.create_text(300, 370, text="Testowanie Istot", fill="white", font=("Arial", 22, "bold"))
+        btn_test = tk.Button(self.window, text="TEST", font=("Arial", 14, "bold"), command=self.start_test_arena)
+        self.canvas.create_window(300, 430, window=btn_test)
 
     def start_game(self):
         self.canvas.delete("all")
@@ -130,6 +140,7 @@ class GameManager:
 
         self.last_frame_time = time.perf_counter()
         self.player_move_timer = 0.0
+        self.player_attack_timer = 0.0
         self.enemy_move_timer = 0.0
         self.enemy_attack_timer = 0.0
         self.spawn_timer = 0.0
@@ -236,6 +247,7 @@ class GameManager:
             return
 
         self.player_move_timer += dt
+        self.player_attack_timer += dt
         self.enemy_move_timer += dt
         self.enemy_attack_timer += dt
         self.spawn_timer += dt
@@ -249,12 +261,15 @@ class GameManager:
             self.current_level.move_enemies(self.player)
             self.enemy_move_timer = 0.0
 
+        if self.player_attack_timer >= self.PLAYER_ATTACK_INTERVAL:
+            self.player_attack_timer = 0.0
+            self.player.use_items(self.current_level.enemies, dt, self.log_buffer)
+
         if self.enemy_attack_timer >= self.ENEMY_ATTACK_INTERVAL:
             self.enemy_attack_timer = 0.0
             self.current_level.check_enemy_attacks(self.player, self.log_buffer)
 
         self.current_level.check_ground_items_collisions(self.player)
-        self.player.use_items(self.current_level.enemies, dt, self.log_buffer)
         self.update_hud()
 
         if self.player.hp <= 0:
@@ -278,3 +293,41 @@ class GameManager:
         target_ms = 1000 / self.TARGET_FPS
         delay = max(1, int(round(target_ms - frame_time_ms)))
         self.window.after(delay, self.game_loop)
+
+    def start_test_arena(self):
+        self.canvas.delete("all")
+        self._draw_grid()
+        self._draw_hud()
+
+        self.keys.clear()
+        self.world.clear()
+        self.room_pos = (2, 2)
+        self.game_active = True
+        self.paused = False
+
+        self._last_hud_hp = None
+        self._last_hud_inv = None
+
+        self.last_frame_time = time.perf_counter()
+        self.player_move_timer = 0.0
+        self.player_attack_timer = 0.0
+        self.enemy_move_timer = 0.0
+        self.enemy_attack_timer = 0.0
+        self.spawn_timer = 0.0
+        self.log_flush_timer = 0.0
+
+        self.player = Entity(
+            self.canvas, x=25, y=25, color="blue", hp=100, luck=0.1, attack=5,
+            tile_size=self.TILE_SIZE, offset_y=self.HUD_HEIGHT, name="Player"
+        )
+        self.player.add_item(DamageAura(self.canvas, self.player, radius=5))
+
+        self.current_level = Map(
+            self.canvas, 2, 2, self.player,
+            tile_size=self.TILE_SIZE, offset_y=self.HUD_HEIGHT, empty_map=True
+        )
+        self.world[self.room_pos] = self.current_level
+        self.current_level.draw_exits()
+        self.update_hud()
+
+        self.game_loop()
