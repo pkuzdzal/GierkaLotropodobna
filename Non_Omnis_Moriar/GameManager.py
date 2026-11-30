@@ -13,8 +13,8 @@ class GameManager:
 
     TARGET_FPS = 120
     PLAYER_MOVE_INTERVAL = 0.08
-    ENEMY_MOVE_INTERVAL = 0.22
-    ENEMY_ATTACK_INTERVAL = 0.45
+    ENEMY_MOVE_INTERVAL = 0.45
+    ENEMY_ATTACK_INTERVAL = 0.1
     SPAWN_INTERVAL = 4.5
 
     def __init__(self, window, canvas):
@@ -136,10 +136,10 @@ class GameManager:
         self.log_flush_timer = 0.0
 
         self.player = Entity(
-            self.canvas, x=25, y=25, color="blue", hp=100, luck=0.5,
+            self.canvas, x=25, y=25, color="blue", hp=100, luck=0.5, attack=5,
             tile_size=self.TILE_SIZE, offset_y=self.HUD_HEIGHT, name="Player"
         )
-        self.player.add_item(DamageAura(self.canvas, self.player, radius=3))
+        self.player.add_item(DamageAura(self.canvas, self.player, radius=5))
 
         self.current_level = Map(
             self.canvas, 2, 2, self.player,
@@ -251,7 +251,7 @@ class GameManager:
 
         if self.enemy_attack_timer >= self.ENEMY_ATTACK_INTERVAL:
             self.enemy_attack_timer = 0.0
-            self.current_level.check_collisions(self.player, self.log_buffer)
+            self.current_level.check_enemy_attacks(self.player, self.log_buffer)
 
         self.current_level.check_ground_items_collisions(self.player)
         self.player.use_items(self.current_level.enemies, dt, self.log_buffer)

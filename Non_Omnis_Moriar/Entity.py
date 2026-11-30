@@ -1,5 +1,5 @@
 class Entity:
-    def __init__(self, canvas, x, y, color, hp, luck, tile_size=12, offset_y=50, name="Enemy"):
+    def __init__(self, canvas, x, y, color, hp, luck, attack=1, tile_size=12, offset_y=50, name="Enemy"):
         self.x = int(x)
         self.y = int(y)
         self.color = color
@@ -12,6 +12,7 @@ class Entity:
         self.tile_size = tile_size
         self.offset_y = offset_y
         self.id = None
+        self.attack = attack
         self.create_graphics()
 
     def _pixels(self):

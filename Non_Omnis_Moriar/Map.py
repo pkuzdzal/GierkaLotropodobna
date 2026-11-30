@@ -1,4 +1,5 @@
 import random
+import csv
 from Wall import Wall
 from Entity import Entity
 from Items.Medkit import Medkit
@@ -6,6 +7,7 @@ from Items.Medkit import Medkit
 
 class Map:
     GRID_SIZE = 50
+    ENEMY_TEMPLATES = []
 
     def __init__(self, canvas, room_x, room_y, player, tile_size=12, offset_y=50, empty_map=False):
         self.canvas = canvas
@@ -50,6 +52,21 @@ class Map:
                     game_map.place_item(medkit, x, y)
         game_map.spawned_enemies = len(game_map.enemies)
         return game_map
+
+    @classmethod
+    def load_enemy_templates(cls, path="enemies.csv"):
+        cls.ENEMY_TEMPLATES.clear()
+        with open(path, mode="r", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+            for row in reader:
+                cls.ENEMY_TEMPLATES.append({
+                    "name": row["name"].strip(),
+                    "color": row["color"].strip(),
+                    "hp": int(row["hp"]),
+                    "luck": float(row["luck"]),
+                    "attack": int(row.get("attack", 1)),
+                    "weight": int(row.get("weight", 1)),
+                })
 
     def save_to_file(self, path):
         lines = (
@@ -220,13 +237,26 @@ class Map:
                 break
 
     def spawn_enemy_randomly(self, player=None):
+        if not self.ENEMY_TEMPLATES:
+            self.load_enemy_templates()
+
         for _ in range(40):
             x = random.randint(2, self.GRID_SIZE - 3)
             y = random.randint(2, self.GRID_SIZE - 3)
+            weights = [t["weight"] for t in self.ENEMY_TEMPLATES]
+            template = random.choices(self.ENEMY_TEMPLATES, weights=weights, k=1)[0]
             if self.is_tile_free(x, y, player=player):
                 enemy = Entity(
-                    self.canvas, x, y, color="red", hp=10, luck=1,
-                    tile_size=self.tile_size, offset_y=self.offset_y
+                    self.canvas,
+                    x,
+                    y,
+                    color=template["color"],
+                    hp=template["hp"],
+                    luck=template["luck"],
+                    attack=template["attack"],
+                    tile_size=self.tile_size,
+                    offset_y=self.offset_y,
+                    name=template["name"],
                 )
                 self.place_entity(enemy, x, y, player=player)
                 return enemy
@@ -269,11 +299,12 @@ class Map:
             if dy != 0:
                 self.move_if_free(enemy, 0, dy, player=player)
 
-    def check_collisions(self, player, log_buffer):
+    def check_enemy_attacks(self, player, log_buffer):
         for enemy in self.enemies:
             if abs(enemy.x - player.x) <= 1 and abs(enemy.y - player.y) <= 1:
-                player.hp -= 1
-                log_buffer.append("Enemy deals 1 damage to player\n")
+                dmg = random.randint(1, enemy.attack)
+                player.hp -= dmg
+                log_buffer.append(f"Enemy deals {dmg} damage to player\n")
 
     def check_ground_items_collisions(self, player):
         for item in self.ground_items[:]:
