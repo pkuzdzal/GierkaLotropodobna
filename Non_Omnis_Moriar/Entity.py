@@ -1,5 +1,5 @@
 class Entity:
-    def __init__(self, canvas, x, y, color, hp, luck, attack=1, tile_size=12, offset_y=50, name="Enemy"):
+    def __init__(self, canvas, x, y, color, hp, luck, attack, tile_size=12, offset_y=50, name="Enemy"):
         self.x = int(x)
         self.y = int(y)
         self.color = color
@@ -40,7 +40,7 @@ class Entity:
     def add_item(self, item):
         self.inventory.append(item)
 
-    def use_items(self, enemies, dt_sec, log_buffer):
+    def use_items(self, enemies, log_buffer, dt_sec=1,):
         for item in self.inventory:
             if hasattr(item, "use"):
                 item.use(enemies, dt_sec, log_buffer)

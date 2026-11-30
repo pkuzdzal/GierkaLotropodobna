@@ -236,9 +236,10 @@ class Map:
                 self.add_wall_segment(x1, y1, x2, y2, player=player)
                 break
 
-    def spawn_enemy_randomly(self, player=None):
+    def spawn_enemy_randomly(self, player=None): 
         if not self.ENEMY_TEMPLATES:
             self.load_enemy_templates()
+
 
         for _ in range(40):
             x = random.randint(2, self.GRID_SIZE - 3)
@@ -302,7 +303,7 @@ class Map:
     def check_enemy_attacks(self, player, log_buffer):
         for enemy in self.enemies:
             if abs(enemy.x - player.x) <= 1 and abs(enemy.y - player.y) <= 1:
-                dmg = random.randint(1, enemy.attack)
+                dmg=random.randint(1, enemy.attack)
                 player.hp -= dmg
                 log_buffer.append(f"Enemy deals {dmg} damage to player\n")
 

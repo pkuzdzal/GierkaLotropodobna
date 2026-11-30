@@ -6,7 +6,6 @@ from Map import Map
 from Items.Medkit import Medkit
 from Items.DamageAura import DamageAura
 
-
 class DummyCanvas:
     def create_rectangle(self, *args, **kwargs):
         return 0
@@ -22,7 +21,6 @@ class DummyCanvas:
 
     def tag_lower(self, *args, **kwargs):
         pass
-
 
 class Tests:
     def __init__(self, game_manager):
@@ -42,7 +40,7 @@ class Tests:
 
         self.panel = tk.Toplevel(self.gm.window)
         self.panel.title("Tests (T) - Grid 0..49")
-        self.panel.geometry("260x430")
+        self.panel.geometry("260x390")
         self.panel.resizable(False, False)
         self.panel.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -57,7 +55,6 @@ class Tests:
         self._add_button("Save to map.txt", self.save_file)
         self._add_button("Load from map.txt", self.load_file)
         self._add_button("Show object report", self.show_report)
-        self._add_button("Fight Club (Simulations)", self.fights_menu)
 
     def close(self):
         self.gm.paused = False
@@ -65,9 +62,8 @@ class Tests:
             self.panel.destroy()
             self.panel = None
 
-    def _add_button(self, text, action, parent=None):
-        target = parent if parent is not None else self.panel
-        tk.Button(target, text=text, command=action).pack(fill=tk.X, padx=10, pady=3)
+    def _add_button(self, text, action):
+        tk.Button(self.panel, text=text, command=action).pack(fill=tk.X, padx=10, pady=3)
 
     def _ask_xy(self, title):
         ans = simpledialog.askstring(title, "Enter tile x,y (0..49, e.g. 20,15):", parent=self.panel)
@@ -79,6 +75,7 @@ class Tests:
         except ValueError:
             messagebox.showerror("Error", "Invalid format! Enter e.g. 20,15", parent=self.panel)
             return None
+
 
     def add_wall(self):
         ans = simpledialog.askstring("Wall", "Enter tiles x1,y1,x2,y2 (e.g. 10,10,20,10):", parent=self.panel)
@@ -99,7 +96,7 @@ class Tests:
         coords = self._ask_xy("Add enemy")
         if coords:
             enemy = Entity(
-                self.gm.canvas, coords[0], coords[1], "red", 10, luck=1, attack=1,
+                self.gm.canvas, coords[0], coords[1], "red", 10, luck=1,
                 tile_size=self.gm.TILE_SIZE, offset_y=self.gm.HUD_HEIGHT
             )
             if not self.gm.current_level.place_entity(enemy, *coords, player=self.gm.player):
@@ -161,14 +158,16 @@ class Tests:
         messagebox.showinfo("Map report", report, parent=self.panel)
 
     def fights_menu(self):
-        fight_panel = tk.Toplevel(self.panel)
-        fight_panel.title("Fight Club")
-        fight_panel.geometry("260x180")
-        fight_panel.resizable(False, False)
+        self.panel = tk.Toplevel(self.gm.window)
+        self.panel.title("Fight Club")
+        self.panel.geometry("260x390")
+        self.panel.resizable(False, False)
+        self.panel.protocol("WM_DELETE_WINDOW", self.close)
 
-        self._add_button("Walka jeden na jednego (1v1)", self.test_One_on_One, parent=fight_panel)
-        self._add_button("Szarza z 10 kratek (1vPlayer)", self.test_enemy_charge_winrate, parent=fight_panel)
-        self._add_button("Eskalacja fali (1..100 vs Player)", self.test_swarm_escalation, parent=fight_panel)
+        #self._add_button("Add wall (x1,y1,x2,y2)", self.add_wall)
+        self._add_button("Walka jeden na jednego", self.test_e_on_e)
+        self._add_button("Walka jeden na gracza (dystans)", self.test_enemy_charge_winrate)
+        self._add_button("Walka jeden na gracza (dystans)", self.test_swarm_escalation)
 
     def _ask_enemy_template(self, title, templates):
         options = "\n".join(
@@ -204,25 +203,21 @@ class Tests:
             name=template_b["name"]
         )
 
-        a_starts = random.choice([True, False])
+        # Stoją obok siebie i okładają się na zmianę aż jeden padnie
         while fighter_a.hp > 0 and fighter_b.hp > 0:
-            if a_starts:
-                fighter_b.hp -= random.randint(1, fighter_a.attack)
-                if fighter_b.hp <= 0:
-                    return "A"
-                fighter_a.hp -= random.randint(1, fighter_b.attack)
-                if fighter_a.hp <= 0:
-                    return "B"
-            else:
-                fighter_a.hp -= random.randint(1, fighter_b.attack)
-                if fighter_a.hp <= 0:
-                    return "B"
-                fighter_b.hp -= random.randint(1, fighter_a.attack)
-                if fighter_b.hp <= 0:
-                    return "A"
-        return "Draw"
+            dmg_a = random.randint(1, fighter_a.attack)
+            fighter_b.hp -= dmg_a
+            dmg_b = random.randint(1, fighter_b.attack)
+            fighter_a.hp -= dmg_b
 
-    def test_One_on_One(self):
+            if fighter_a.hp <=0 and fighter_b.hp <= 0:
+                return "Draw"
+            elif fighter_b.hp <= 0:
+                return "A"
+            elif fighter_a.hp <= 0:
+                return "B"
+
+    def test_e_on_e(self):
         if not Map.ENEMY_TEMPLATES:
             Map.load_enemy_templates()
 
@@ -257,32 +252,36 @@ class Tests:
             winner = self._simulate_single_duel(template_a, template_b, dummy_canvas)
             if winner == "A":
                 wins_a += 1
-            elif winner == "B":
+            elif winner == 'B':
                 wins_b += 1
-            else:
+            elif winner == 'Draw':
                 draws += 1
 
         pct_a = (wins_a / amount) * 100
         pct_b = (wins_b / amount) * 100
-        pct_d = (draws / amount) * 100
+        pct_draw = (draws / amount ) * 100
 
         report = (
             f"Simulation results ({amount} fights):\n\n"
             f"Fighter A: {template_a['name']} (HP: {template_a['hp']}, ATK: {template_a['attack']})\n"
             f"  -> Wins: {wins_a} ({pct_a:.1f}%)\n\n"
             f"Fighter B: {template_b['name']} (HP: {template_b['hp']}, ATK: {template_b['attack']})\n"
-            f"  -> Wins: {wins_b} ({pct_b:.1f}%)\n\n"
-            f"Draws: {draws} ({pct_d:.1f}%)"
+            f"  -> Wins: {wins_b} ({pct_b:.1f}%)\n"
+            f"Draws:\n"
+            f"  -> Wins: {draws} ({pct_draw:.1f}%)"
         )
         messagebox.showinfo("Fight Club Report", report, parent=self.panel)
 
     def _simulate_wave_vs_player(self, enemy_template, enemy_count, dummy_canvas):
+        # Gracz z identycznymi statystykami jak w GameManager.start_game
         player = Entity(dummy_canvas, 0, 25, color="blue", hp=100, luck=0.5, attack=5, name="Player")
         aura = DamageAura(dummy_canvas, player, radius=5)
         player.add_item(aura)
 
+        # Tworzymy 'enemy_count' wrogów 10 kratek od gracza (x=10)
         enemies = []
         for i in range(enemy_count):
+            # Rozstawiamy ich w pionie wokół y=25, żeby nie stali na jednej kratce
             offset = (i // 2 + 1) * (-1 if i % 2 == 1 else 1) if i > 0 else 0
             ey = max(0, min(49, 25 + offset))
             enemy = Entity(
@@ -295,11 +294,12 @@ class Tests:
             )
             enemies.append(enemy)
 
+        # Pobieramy interwały prosto z GameManager (zgodność 1:1 z grą)
         p_atk_interval = self.gm.PLAYER_ATTACK_INTERVAL
         e_move_interval = self.gm.ENEMY_MOVE_INTERVAL
         e_atk_interval = self.gm.ENEMY_ATTACK_INTERVAL
 
-        dt = 0.05
+        dt = 0.05  # krok symulacji (50 ms)
         p_atk_timer = 0.0
         e_move_timer = 0.0
         e_atk_timer = 0.0
@@ -310,6 +310,7 @@ class Tests:
             e_move_timer += dt
             e_atk_timer += dt
 
+            # 1. Ruch wrogów w stronę gracza (x=0, y=25)
             if e_move_timer >= e_move_interval:
                 e_move_timer = 0.0
                 for enemy in enemies:
@@ -325,17 +326,19 @@ class Tests:
                     if not occupied:
                         enemy.move(dx, dy)
 
+            # 2. Atak gracza (DamageAura)
             if p_atk_timer >= p_atk_interval:
                 p_atk_timer = 0.0
-                player.use_items(enemies, dt, dummy_logs)
+                player.use_items(enemies, dummy_logs, dt_sec=1)
 
+            # 3. Atak wrogów stojących obok gracza
             if e_atk_timer >= e_atk_interval:
                 e_atk_timer = 0.0
                 for enemy in enemies:
                     if abs(enemy.x - player.x) <= 1 and abs(enemy.y - player.y) <= 1:
                         player.hp -= random.randint(1, enemy.attack)
 
-        return player.hp > 0
+        return player.hp > 0  # True = gracz przeżył, False = wróg zabił gracza
 
     def test_enemy_charge_winrate(self):
         if not Map.ENEMY_TEMPLATES:
@@ -368,6 +371,7 @@ class Tests:
             f"  -> Player survived: {player_wins} ({player_pct:.1f}%)"
         )
         messagebox.showinfo("Charge Winrate Report", report, parent=self.panel)
+
 
     def test_swarm_escalation(self):
         if not Map.ENEMY_TEMPLATES:
