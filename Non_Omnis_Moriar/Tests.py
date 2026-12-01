@@ -248,7 +248,7 @@ class Tests:
         wins_b = 0
         draws = 0
 
-        for _ in range(amount):
+        for i in range(amount):
             winner = self._simulate_single_duel(template_a, template_b, dummy_canvas)
             if winner == "A":
                 wins_a += 1
@@ -376,33 +376,33 @@ class Tests:
 
 
     def test_swarm_escalation(self):
+        amount = simpledialog.askinteger("Charge Test", "How many simulations?", minvalue=1, maxvalue=50000, parent=self.panel)
+        if not amount:
+            return
+        
+        
         if not Map.ENEMY_TEMPLATES:
             Map.load_enemy_templates()
 
         template = self._ask_enemy_template("Select Swarm Enemy", Map.ENEMY_TEMPLATES)
         if not template:
             return
+        
 
         dummy_canvas = DummyCanvas()
-        needed_to_kill = None
-
-        for count in range(1, 101):
-            player_survived = self._simulate_wave_vs_player(template, enemy_count=count, dummy_canvas=dummy_canvas)
-            if not player_survived:
-                needed_to_kill = count
-                break
-
-        if needed_to_kill is not None:
-            msg = (
-                f"Swarm Escalation Result ({template['name']}):\n\n"
-                f"It took {needed_to_kill} enemy(ies) charging from 10 tiles to kill the Player!"
-            )
-        else:
-            msg = (
-                f"Swarm Escalation Result ({template['name']}):\n\n"
-                f"Even 100 enemies charging together couldn't kill the Player!"
-            )
-
+        how_many_enemies = [0]*20
+        for i in range(0, amount):
+            for count in range(1, 20):
+                player_survived = self._simulate_wave_vs_player(template, enemy_count=count, dummy_canvas=dummy_canvas)
+                if not player_survived:
+                    how_many_enemies[count]+=1
+        msg = (f"Swarm Escalation Result ({template['name']}):\n\n")
+        for i in range(1, 20):
+            if how_many_enemies[i] is not None:
+                msg += (
+                    f"{i} enemies managed to kill player count:{(how_many_enemies[i]/amount)*100} % times\n"
+                )
+                
         messagebox.showinfo("Swarm Escalation Report", msg, parent=self.panel)
         self.save_test_logs(msg+"\n")
 
