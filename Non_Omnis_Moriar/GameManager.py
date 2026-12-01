@@ -56,6 +56,8 @@ class GameManager:
         if key == "t":
             self.tests.open_menu()
             return
+        if key == "escape":
+            self.window.destroy()
         # Jeśli klawisz nie był wcześniej wciśnięty, pozwól na natychmiastowy krok
         if not self.keys.get(key):
             self.player_move_timer = self.PLAYER_MOVE_INTERVAL
@@ -63,6 +65,7 @@ class GameManager:
 
     def _on_key_release(self, event):
         self.keys[event.keysym.lower()] = False
+
 
     def _flush_logs(self):
         if self.log_buffer:
