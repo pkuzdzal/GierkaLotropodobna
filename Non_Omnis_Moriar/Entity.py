@@ -40,7 +40,7 @@ class Entity:
     def add_item(self, item):
         self.inventory.append(item)
 
-    def use_items(self, enemies, log_buffer, dt_sec=1,):
+    def use_items(self, enemies, log_buffer,):
         for item in self.inventory:
             if hasattr(item, "use"):
-                item.use(enemies, dt_sec, log_buffer)
+                item.use(enemies, log_buffer)

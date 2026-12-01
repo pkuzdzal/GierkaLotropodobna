@@ -57,8 +57,8 @@ class DamageAura:
                 self.tile_ids.append(rect_id)
 
 
-    def use(self, enemies, dt_sec, log_buffer):
-        max_dmg = self.dps * dt_sec
+    def use(self, enemies, log_buffer):
+        max_dmg = self.dps
         min_dmg = math.floor(max_dmg * self.owner.luck)
 
         for enemy in enemies[:]:

@@ -167,7 +167,7 @@ class Tests:
         #self._add_button("Add wall (x1,y1,x2,y2)", self.add_wall)
         self._add_button("Walka jeden na jednego", self.test_e_on_e)
         self._add_button("Walka jeden na gracza (dystans)", self.test_enemy_charge_winrate)
-        self._add_button("Walka jeden na gracza (dystans)", self.test_swarm_escalation)
+        self._add_button("Test fali", self.test_swarm_escalation)
 
     def _ask_enemy_template(self, title, templates):
         options = "\n".join(
@@ -271,6 +271,7 @@ class Tests:
             f"  -> Wins: {draws} ({pct_draw:.1f}%)"
         )
         messagebox.showinfo("Fight Club Report", report, parent=self.panel)
+        self.save_test_logs(report+"\n")
 
     def _simulate_wave_vs_player(self, enemy_template, enemy_count, dummy_canvas):
         # Gracz z identycznymi statystykami jak w GameManager.start_game
@@ -329,7 +330,7 @@ class Tests:
             # 2. Atak gracza (DamageAura)
             if p_atk_timer >= p_atk_interval:
                 p_atk_timer = 0.0
-                player.use_items(enemies, dummy_logs, dt_sec=1)
+                player.use_items(enemies, dummy_logs)
 
             # 3. Atak wrogów stojących obok gracza
             if e_atk_timer >= e_atk_interval:
@@ -371,6 +372,7 @@ class Tests:
             f"  -> Player survived: {player_wins} ({player_pct:.1f}%)"
         )
         messagebox.showinfo("Charge Winrate Report", report, parent=self.panel)
+        self.save_test_logs(report+"\n")
 
 
     def test_swarm_escalation(self):
@@ -402,3 +404,12 @@ class Tests:
             )
 
         messagebox.showinfo("Swarm Escalation Report", msg, parent=self.panel)
+        self.save_test_logs(msg+"\n")
+
+
+    def save_test_logs(self, message):
+        with open("test_logs.txt", "a", encoding="utf-8") as log_file:
+            log_file.write(message)
+            log_file.write("====================================================================================\n")
+            log_file.write("\n")
+            log_file.write("====================================================================================\n")
