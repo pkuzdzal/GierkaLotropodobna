@@ -303,9 +303,15 @@ class Map:
     def check_enemy_attacks(self, player, log_buffer):
         for enemy in self.enemies:
             if abs(enemy.x - player.x) <= 1 and abs(enemy.y - player.y) <= 1:
-                dmg=random.randint(1, enemy.attack)
+                crit=random.randint(1,100)
+                if(crit<enemy.luck):
+                    dmg=random.randint(2, enemy.attack*2)
+                    log_buffer.append(f"Enemy deals {dmg} damage to player. This is a crit!\n")
+                else:
+                    dmg=random.randint(1, enemy.attack)
+                    log_buffer.append(f"Enemy deals {dmg} damage to player\n")
                 player.hp -= dmg
-                log_buffer.append(f"Enemy deals {dmg} damage to player\n")
+                
 
     def check_ground_items_collisions(self, player):
         for item in self.ground_items[:]:
