@@ -1,5 +1,6 @@
-name,color,hp,luck,attack,weight
-Goblin,limegreen,8,30,4,50
-Orc,red,15,10,6,35
-Ogre,darkred,35,5,8,15
-Legandary_Dragon,gold,100,50,20,1
+name,             color,      hp,   luck,  attack,  weight
+Goblin,           limegreen,  10,   30,    1d4,       50
+Orc,              red,        20,   10,    1d8,       35
+Ogre,             darkred,    40,   0,     2d12,      20
+Troll,            darkgreen,  80,   25,    1d16,      5
+Legandary_Dragon, gold,       100,  50,    1d20,      1

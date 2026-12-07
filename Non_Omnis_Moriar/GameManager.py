@@ -13,11 +13,11 @@ class GameManager:
     HUD_HEIGHT = 50
 
     TARGET_FPS = 120
-    PLAYER_MOVE_INTERVAL = 0.08   # ruch gracza co 80 ms (brak opóźnień przy wciskaniu klawiszy)
+    PLAYER_MOVE_INTERVAL = 0.08
     PLAYER_ATTACK_INTERVAL = 0.5
-    ENEMY_MOVE_INTERVAL = 0.45    # ruch wrogów co 220 ms
-    ENEMY_ATTACK_INTERVAL = 0.1  # atak wroga co 450 ms
-    SPAWN_INTERVAL = 4.5          # respawn wrogów co 4.5 s
+    ENEMY_MOVE_INTERVAL = 0.45
+    ENEMY_ATTACK_INTERVAL = 0.1
+    SPAWN_INTERVAL = 4.5
 
     def __init__(self, window, canvas):
         self.window = window
@@ -58,7 +58,9 @@ class GameManager:
             return
         if key == "escape":
             self.window.destroy()
-        # Jeśli klawisz nie był wcześniej wciśnięty, pozwól na natychmiastowy krok
+            return
+
+        # jak klawisz nie byl wczesniej wcisniety to ruszamy sie od razu bez czekania
         if not self.keys.get(key):
             self.player_move_timer = self.PLAYER_MOVE_INTERVAL
         self.keys[key] = True
@@ -66,34 +68,32 @@ class GameManager:
     def _on_key_release(self, event):
         self.keys[event.keysym.lower()] = False
 
-
+    # zapisuje zebrane logi walki do pliku
     def _flush_logs(self):
-        if self.log_buffer:
+        if len(self.log_buffer) > 0:
             with open("logs.txt", "a", encoding="utf-8") as log_file:
                 log_file.writelines(self.log_buffer)
             self.log_buffer.clear()
 
+    # rysuje szara plansze i czarna siatke
     def _draw_grid(self):
         board_size = self.GRID_SIZE * self.TILE_SIZE
-        # Szare tło planszy
         self.canvas.create_rectangle(
             0, self.HUD_HEIGHT, board_size, self.HUD_HEIGHT + board_size,
             fill="#888888", outline="", tags="grid"
         )
-        # Czarne linie siatki 50x50
         for i in range(self.GRID_SIZE + 1):
             pos = i * self.TILE_SIZE
-            # Linie pionowe
             self.canvas.create_line(
                 pos, self.HUD_HEIGHT, pos, self.HUD_HEIGHT + board_size,
                 fill="black", width=1, tags="grid"
             )
-            # Linie poziome
             self.canvas.create_line(
                 0, self.HUD_HEIGHT + pos, board_size, self.HUD_HEIGHT + pos,
                 fill="black", width=1, tags="grid"
             )
 
+    # rysuje gorny pasek ze stanem zycia i ekwipunkiem
     def _draw_hud(self):
         self.canvas.create_rectangle(0, 0, 600, self.HUD_HEIGHT, fill="#1a1a1a", outline="#444444")
         self.hp_text_id = self.canvas.create_text(
@@ -103,18 +103,20 @@ class GameManager:
             140, 25, anchor="w", fill="#dddddd", text="Inventory: empty", font=("Arial", 11)
         )
 
+    # aktualizuje napisy na gornym pasku tylko jak cos sie zmienilo
     def update_hud(self):
-        if not self.player:
+        if self.player is None:
             return
 
-        current_hp = int(self.player.hp)
-        #Sprawdza czy zmienilo sie cos od ostateniego razu aka czy rosowac jeszcze raz ekwipunek/hud
+        current_hp = int(self.player.get_hp())
         if current_hp != self._last_hud_hp:
             self.canvas.itemconfig(self.hp_text_id, text=f"HP: {current_hp}")
             self._last_hud_hp = current_hp
 
-        if self.player.inventory:
-            names = [getattr(item, "name", type(item).__name__) for item in self.player.inventory]
+        if len(self.player.inventory) > 0:
+            names = []
+            for item in self.player.inventory:
+                names.append(item.name)
             inv_text = "Inventory: " + ", ".join(names)
         else:
             inv_text = "Inventory: empty"
@@ -123,17 +125,20 @@ class GameManager:
             self.canvas.itemconfig(self.inv_text_id, text=inv_text)
             self._last_hud_inv = inv_text
 
-    
+    # ekran startowy z przyciskami gry i testow
     def show_menu(self):
         self.canvas.delete("all")
         self.canvas.create_rectangle(0, 0, 600, 650, fill="black")
         self.canvas.create_text(300, 220, text="Non Omnis Moriar: Ruins of Mora", fill="white", font=("Arial", 22, "bold"))
+
         btn_start = tk.Button(self.window, text="NEW GAME", font=("Arial", 14, "bold"), command=self.start_game)
         self.canvas.create_window(300, 300, window=btn_start)
+
         self.canvas.create_text(300, 370, text="Testowanie Istot", fill="white", font=("Arial", 22, "bold"))
         btn_test = tk.Button(self.window, text="TEST", font=("Arial", 14, "bold"), command=self.tests.fights_menu)
         self.canvas.create_window(300, 430, window=btn_test)
 
+    # uruchamia nowa rozgrywke i tworzy gracza oraz pierwszy pokoj
     def start_game(self):
         self.canvas.delete("all")
         self._draw_grid()
@@ -144,19 +149,20 @@ class GameManager:
         self.room_pos = (2, 2)
         self.game_active = True
         self.paused = False
-        # Wyczesczenie Huda zeby nie rysowal go cały czas
+
         self._last_hud_hp = None
         self._last_hud_inv = None
-        #pobiera czas systemowy (w sekundach)
+
         self.last_frame_time = time.perf_counter()
         self.player_move_timer = 0.0
+        self.player_attack_timer = 0.0
         self.enemy_move_timer = 0.0
         self.enemy_attack_timer = 0.0
         self.spawn_timer = 0.0
         self.log_flush_timer = 0.0
 
         self.player = Entity(
-            self.canvas, x=25, y=25, color="blue", hp=100, luck=0.5, attack=5,
+            self.canvas, x=25, y=25, color="blue", hp=100, luck=15, attack="1d4",
             tile_size=self.TILE_SIZE, offset_y=self.HUD_HEIGHT, name="Player"
         )
         self.player.add_item(DamageAura(self.canvas, self.player, radius=5))
@@ -171,6 +177,7 @@ class GameManager:
 
         self.game_loop()
 
+    # konczy gre i wraca do menu po dwoch sekundach
     def game_over(self, text_color):
         self.game_active = False
         self._flush_logs()
@@ -179,20 +186,27 @@ class GameManager:
         )
         self.window.after(2000, self.show_menu)
 
+    # przechodzi do sasiedniego pokoju na siatce swiata
     def change_room(self, direction):
         px, py = self.room_pos
-        directions = {
-            "up":    (py > 0, (px, py - 1), self.player.x, self.GRID_SIZE - 2),
-            "down":  (py < 4, (px, py + 1), self.player.x, 1),
-            "left":  (px > 0, (px - 1, py), self.GRID_SIZE - 2, self.player.y),
-            "right": (px < 4, (px + 1, py), 1, self.player.y),
-        }
 
-        if direction not in directions:
-            return
-
-        possible, new_coords, new_x, new_y = directions[direction]
-        if not possible:
+        if direction == "up" and py > 0:
+            new_coords = (px, py - 1)
+            new_x = self.player.x
+            new_y = self.GRID_SIZE - 2
+        elif direction == "down" and py < 4:
+            new_coords = (px, py + 1)
+            new_x = self.player.x
+            new_y = 1
+        elif direction == "left" and px > 0:
+            new_coords = (px - 1, py)
+            new_x = self.GRID_SIZE - 2
+            new_y = self.player.y
+        elif direction == "right" and px < 4:
+            new_coords = (px + 1, py)
+            new_x = 1
+            new_y = self.player.y
+        else:
             return
 
         self.current_level.hide_contents()
@@ -200,28 +214,41 @@ class GameManager:
         self.player.set_position(new_x, new_y)
         self.spawn_timer = 0.0
 
+        # jak nie bylismy jeszcze w tym pokoju to generujemy nowy
         if self.room_pos not in self.world:
-            self.world[self.room_pos] = Map(
+            new_map = Map(
                 self.canvas, self.room_pos[0], self.room_pos[1], self.player,
                 tile_size=self.TILE_SIZE, offset_y=self.HUD_HEIGHT
             )
-            self.current_level = self.world[self.room_pos]
+            self.world[self.room_pos] = new_map
+            self.current_level = new_map
             self.current_level.draw_exits()
         else:
             self.current_level = self.world[self.room_pos]
             self.current_level.show_contents()
 
+    # obsluguje wcisniete klawisze ruchu wsad i przejscia przez drzwi
     def _handle_player_movement(self):
-        dx = (1 if self.keys.get("d") else 0) - (1 if self.keys.get("a") else 0)
-        dy = (1 if self.keys.get("s") else 0) - (1 if self.keys.get("w") else 0)
+        dx = 0
+        dy = 0
+        if self.keys.get("d"):
+            dx += 1
+        if self.keys.get("a"):
+            dx -= 1
+        if self.keys.get("s"):
+            dy += 1
+        if self.keys.get("w"):
+            dy -= 1
 
         if dx == 0 and dy == 0:
             return False
 
         nx = self.player.x + dx
         ny = self.player.y + dy
-        mid_from, mid_to = 22, 27
+        mid_from = 22
+        mid_to = 27
 
+        # sprawdzamy czy gracz wszedl w wyjscie na krawedzi mapy
         if nx == 0 and mid_from <= self.player.y <= mid_to and self.room_pos[0] > 0:
             self.change_room("left")
             return True
@@ -235,33 +262,39 @@ class GameManager:
             self.change_room("down")
             return True
 
+        # zwykly ruch a jak na skos jest sciana to probujemy chociaz w jednym kierunku
         moved = self.current_level.move_if_free(self.player, dx, dy)
         if not moved and dx != 0 and dy != 0:
-            moved = (
-                self.current_level.move_if_free(self.player, dx, 0)
-                or self.current_level.move_if_free(self.player, 0, dy)
-            )
+            moved = self.current_level.move_if_free(self.player, dx, 0)
+            if not moved:
+                moved = self.current_level.move_if_free(self.player, 0, dy)
+
         return moved
 
+    # glowna petla gry
     def game_loop(self):
         if not self.game_active:
             return
-        #oblicza ile czasu minelo od ostatniego sprawdzenia w mmilisekundach
+
         now = time.perf_counter()
-        dt = min(now - self.last_frame_time, 0.1)
+        dt = now - self.last_frame_time
+        if dt > 0.1:
+            dt = 0.1
         self.last_frame_time = now
-        # jak jest pauza to jest pauza, szokujace
+
+        # jak gra jest zapauzowana to czekamy
         if self.paused:
             self.window.after(30, self.game_loop)
             return
-        #dolicza ms od ostatniego ruchu/ataku etc zeby nie bylo tak ze przeciwnik sie rusza 120razy na sekunde
+
+        # doliczamy czas jaki minal od ostatniej klatki
         self.player_move_timer += dt
         self.player_attack_timer += dt
         self.enemy_move_timer += dt
         self.enemy_attack_timer += dt
         self.spawn_timer += dt
         self.log_flush_timer += dt
-        #handlowanie ruchu/ataku etc jesli juz ladnie czas uplynal
+
         if self.player_move_timer >= self.PLAYER_MOVE_INTERVAL:
             if self._handle_player_movement():
                 self.player_move_timer = 0.0
@@ -270,29 +303,29 @@ class GameManager:
             self.current_level.move_enemies(self.player)
             self.enemy_move_timer = 0.0
 
-        
         if self.player_attack_timer >= self.PLAYER_ATTACK_INTERVAL:
             self.player_attack_timer = 0.0
             self.player.use_items(self.current_level.enemies, self.log_buffer)
 
-
-        #sprawdzanie kolizji
         if self.enemy_attack_timer >= self.ENEMY_ATTACK_INTERVAL:
             self.enemy_attack_timer = 0.0
             self.current_level.check_enemy_attacks(self.player, self.log_buffer)
-        
+
         self.current_level.check_ground_items_collisions(self.player)
         self.update_hud()
 
-        if self.player.hp <= 0:
+        if not self.player.is_alive():
             self.game_over("red")
             return
 
+        # co jakis czas dorzucamy nowych wrogow do limitu dziesieciu
         if self.spawn_timer >= self.SPAWN_INTERVAL:
             self.spawn_timer = 0.0
             if self.current_level.spawned_enemies < 10:
-                enemy_type = random.randint(1, 2)
-                to_spawn = min(random.randint(1, 3), 10 - self.current_level.spawned_enemies)
+                to_spawn = random.randint(1, 3)
+                free_slots = 10 - self.current_level.spawned_enemies
+                if to_spawn > free_slots:
+                    to_spawn = free_slots
                 for _ in range(to_spawn):
                     if self.current_level.spawn_enemy_randomly(self.player):
                         self.current_level.spawned_enemies += 1
@@ -304,5 +337,7 @@ class GameManager:
         self.window.update_idletasks()
         frame_time_ms = (time.perf_counter() - now) * 1000
         target_ms = 1000 / self.TARGET_FPS
-        delay = max(1, int(round(target_ms - frame_time_ms)))
+        delay = int(round(target_ms - frame_time_ms))
+        if delay < 1:
+            delay = 1
         self.window.after(delay, self.game_loop)
