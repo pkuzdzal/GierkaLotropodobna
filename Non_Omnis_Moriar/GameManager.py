@@ -5,12 +5,13 @@ from Entity import Entity
 from Map import Map
 from Items.DamageAura import DamageAura
 from Tests import Tests
+from Player import Player
 
 
 class GameManager:
     GRID_SIZE = 50
     TILE_SIZE = 12
-    HUD_HEIGHT = 50
+    HUD_HEIGHT = 70
 
     TARGET_FPS = 120
     PLAYER_MOVE_INTERVAL = 0.08
@@ -18,17 +19,21 @@ class GameManager:
     ENEMY_MOVE_INTERVAL = 0.45
     ENEMY_ATTACK_INTERVAL = 0.1
     SPAWN_INTERVAL = 4.5
+    PLAYER_POTION_TIMER = 10
 
     def __init__(self, window, canvas):
         self.window = window
         self.canvas = canvas
         self._last_hud_hp = None
         self._last_hud_inv = None
+        self._last_player_potions = None
+        self.healing_potion_cooldown = 10
 
         self.player = None
         self.current_level = None
         self.hp_text_id = None
         self.inv_text_id = None
+        self.healing_potion_amount = None
         self.keys = {}
         self.world = {}
         self.room_pos = (2, 2)
@@ -42,6 +47,7 @@ class GameManager:
         self.enemy_attack_timer = 0.0
         self.spawn_timer = 0.0
         self.log_flush_timer = 0.0
+        self.player_potion_timer = 0.0
         self.log_buffer = []
 
         self.tests = Tests(self)
@@ -102,6 +108,13 @@ class GameManager:
         self.inv_text_id = self.canvas.create_text(
             140, 25, anchor="w", fill="#dddddd", text="Inventory: empty", font=("Arial", 11)
         )
+        self.healing_potion_amount = self.canvas.create_text(
+            140, 45, anchor="w", fill="#dddddd", text="Potions: 0", font=("Arial", 11)
+        )
+        self.potion_cooldown_text_id = self.canvas.create_text(
+            230, 45, anchor="w", fill="#dddddd", text="Potion: READY", font=("Arial", 11)
+        )
+
 
     # aktualizuje napisy na gornym pasku tylko jak cos sie zmienilo
     def update_hud(self):
@@ -121,9 +134,19 @@ class GameManager:
         else:
             inv_text = "Inventory: empty"
 
+        if self.player.potions != self._last_player_potions:
+            self.canvas.itemconfig(self.healing_potion_amount, text=f"Potions: {self.player.potions}")
+            self._last_player_potions = self.player.potions
+
         if inv_text != self._last_hud_inv:
             self.canvas.itemconfig(self.inv_text_id, text=inv_text)
             self._last_hud_inv = inv_text
+
+        if self.player_potion_timer >= self.PLAYER_POTION_TIMER:
+            self.canvas.itemconfig(self.potion_cooldown_text_id, text="Potion: READY", fill="#66ff66")
+        else:
+            self.canvas.itemconfig(self.potion_cooldown_text_id, text=f"Potion: NOT READY {round(10-self.player_potion_timer)}", fill="#ff6666")
+        
 
     # ekran startowy z przyciskami gry i testow
     def show_menu(self):
@@ -161,9 +184,9 @@ class GameManager:
         self.spawn_timer = 0.0
         self.log_flush_timer = 0.0
 
-        self.player = Entity(
-            self.canvas, x=25, y=25, color="blue", hp=100, luck=15, attack="1d4",
-            tile_size=self.TILE_SIZE, offset_y=self.HUD_HEIGHT, name="Player"
+        self.player = Player(
+        self.canvas, x=25, y=25, hp=100, luck=15, attack="1d4",
+        tile_size=self.TILE_SIZE, offset_y=self.HUD_HEIGHT
         )
         self.player.add_item(DamageAura(self.canvas, self.player, radius=5))
 
@@ -271,6 +294,14 @@ class GameManager:
 
         return moved
 
+# sprawdza czy gracz wcisnal h i ma potke do wypicia
+    def _player_drink_potion(self):
+        if self.keys.get("h") and self.player.potions > 0:
+            self.player.potions -= 1
+            self.player.heal(20)
+            return True
+        return False
+    
     # glowna petla gry
     def game_loop(self):
         if not self.game_active:
@@ -293,6 +324,7 @@ class GameManager:
         self.enemy_move_timer += dt
         self.enemy_attack_timer += dt
         self.spawn_timer += dt
+        self.player_potion_timer += dt
         self.log_flush_timer += dt
 
         if self.player_move_timer >= self.PLAYER_MOVE_INTERVAL:
@@ -310,6 +342,11 @@ class GameManager:
         if self.enemy_attack_timer >= self.ENEMY_ATTACK_INTERVAL:
             self.enemy_attack_timer = 0.0
             self.current_level.check_enemy_attacks(self.player, self.log_buffer)
+
+        if self.player_potion_timer >= self.PLAYER_POTION_TIMER:
+            if self._player_drink_potion():
+                self.player_potion_timer = 0.0
+            
 
         self.current_level.check_ground_items_collisions(self.player)
         self.update_hud()
@@ -341,3 +378,4 @@ class GameManager:
         if delay < 1:
             delay = 1
         self.window.after(delay, self.game_loop)
+

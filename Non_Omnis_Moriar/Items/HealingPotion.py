@@ -1,4 +1,4 @@
-class Medkit:
+class HealingPotion:
     def __init__(self, canvas, x, y, heal=20, tile_size=12, offset_y=50, name="Medkit"):
         self.canvas = canvas
         self.x = int(x)
@@ -31,7 +31,7 @@ class Medkit:
 
     # leczy gracza i usuwa apteczke z planszy
     def pickup(self, player):
-        player.heal(self.heal)
+        player.potions += 1
         if self.canvas is not None and self.id is not None:
             self.canvas.delete(self.id)
             self.id = None

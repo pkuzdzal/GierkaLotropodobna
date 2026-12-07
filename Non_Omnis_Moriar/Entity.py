@@ -10,14 +10,13 @@ class Entity:
         self.hp = hp
         self.max_hp = hp
         self.name = name
-        self.inventory = []
         self.luck = luck
         self.tile_size = tile_size
         self.offset_y = offset_y
         self.id = None
         self.attack = attack
 
-        # rysujemy kwadrat tylko jak istnieje okno gry (w testach przekazujemy none)
+        # rysujemy kwadrat tylko jak istnieje okno gry
         if self.canvas is not None:
             self.create_graphics()
 
@@ -37,20 +36,9 @@ class Entity:
         self.y += int(dy)
         if self.canvas is not None and self.id is not None:
             self.canvas.coords(self.id, *self._pixels())
-        for item in self.inventory:
-            if hasattr(item, "update_position"):
-                item.update_position()
 
     def set_position(self, x, y):
         self.move(int(x) - self.x, int(y) - self.y)
-
-    def add_item(self, item):
-        self.inventory.append(item)
-
-    def use_items(self, enemies, log_buffer):
-        for item in self.inventory:
-            if hasattr(item, "use"):
-                item.use(enemies, log_buffer)
 
     # zwraca aktualne zycie
     def get_hp(self):
@@ -75,11 +63,10 @@ class Entity:
         if self.hp > self.max_hp:
             self.hp = self.max_hp
 
-# rzuca kostkami na podstawie zapisu np 2d4 lub samej liczby
+    # rzuca kostkami na podstawie zapisu np 2d4 lub samej liczby
     def roll_dice(self, dice_text):
         text = str(dice_text).lower().strip()
 
-        # jak w tekscie jest literka d to dzielimy na ilosc rzutow i scianki
         if "d" in text:
             parts = text.split("d")
             count = int(parts[0])
@@ -90,7 +77,6 @@ class Entity:
                 total += random.randint(1, sides)
             return total
         else:
-            # jak ktos podal zwykla liczbe zamiast kostki to losujemy od 1 do tej liczby
             max_val = int(text)
             return random.randint(1, max_val)
 
@@ -101,7 +87,7 @@ class Entity:
 
         dmg = self.roll_dice(self.attack)
 
-        # losujemy rzut k100 na trafienie krytyczne (przy krytyku rzucamy drugi raz i dodajemy)
+        # losujemy liczbe od stu w dol i sprawdzamy czy wpadl krytyk
         roll = random.randint(1, 100)
         if roll <= self.luck:
             dmg += self.roll_dice(self.attack)

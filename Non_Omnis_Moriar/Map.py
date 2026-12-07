@@ -2,7 +2,7 @@ import random
 import csv
 from Wall import Wall
 from Entity import Entity
-from Items.Medkit import Medkit
+from Items.HealingPotion import HealingPotion
 
 
 class Map:
@@ -60,8 +60,8 @@ class Map:
                     x = int(data[1])
                     y = int(data[2])
                     heal = int(data[3])
-                    medkit = Medkit(canvas, x, y, heal=heal, tile_size=tile_size, offset_y=offset_y)
-                    game_map.place_item(medkit, x, y)
+                    healingPotion = HealingPotion(canvas, x, y, heal=heal, tile_size=tile_size, offset_y=offset_y)
+                    game_map.place_item(healingPotion, x, y)
 
         game_map.spawned_enemies = len(game_map.enemies)
         return game_map
@@ -348,8 +348,8 @@ class Map:
                 x = random.randint(2, self.GRID_SIZE - 3)
                 y = random.randint(2, self.GRID_SIZE - 3)
                 if self.is_tile_free(x, y, player=player):
-                    medkit = Medkit(self.canvas, x, y, tile_size=self.tile_size, offset_y=self.offset_y)
-                    if self.place_item(medkit, x, y, player=player):
+                    healingPotion = HealingPotion(self.canvas, x, y, tile_size=self.tile_size, offset_y=self.offset_y)
+                    if self.place_item(healingPotion, x, y, player=player):
                         break
 
     # przesuwa istote o podany wektor jesli docelowe pole jest wolne

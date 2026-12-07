@@ -3,7 +3,8 @@ import tkinter as tk
 from tkinter import simpledialog, messagebox
 from Entity import Entity
 from Map import Map
-from Items.Medkit import Medkit
+from Items.HealingPotion import HealingPotion
+from Player import Player
 
 
 class Tests:
@@ -185,7 +186,7 @@ class Tests:
 
     # sprawdza leczenie, ranienie, hp, czy zyje i atak na sobie
     def test_entity_methods(self):
-        player = Entity(None, 0, 0, "blue", hp=100, luck=20, attack=10, name="player")
+        player = Player(None, 0, 0, hp=100, luck=15, attack="1d6")
         goblin = Entity(None, 1, 0, "green", hp=25, luck=5, attack=4, name="Goblin")
 
         text = "--- TEST METOD ISTOTY ---\n"
@@ -325,7 +326,7 @@ class Tests:
         avg_hp=0
 
         for i in range(amount):
-            player = Entity(None, 0, 0, "blue", hp=100, luck=10, attack=8, name="Gracz")
+            player = Player(None, 0, 0, hp=100, luck=15, attack="1d6")
             enemies = []
             for j in range(enemy_count):
                 enemy = Entity(None, 1, 0, template["color"], template["hp"], template["luck"], template["attack"])
