@@ -106,11 +106,11 @@ class Tests:
     def add_item(self):
         coords = self._ask_xy("Add medkit")
         if coords is not None:
-            medkit = Medkit(
+            healingPotion = HealingPotion(
                 self.gm.canvas, coords[0], coords[1],
                 tile_size=self.gm.TILE_SIZE, offset_y=self.gm.HUD_HEIGHT
             )
-            if not self.gm.current_level.place_item(medkit, coords[0], coords[1], player=self.gm.player):
+            if not self.gm.current_level.place_item(healingPotion, coords[0], coords[1], player=self.gm.player):
                 messagebox.showwarning("Error", "Tile occupied or out of bounds.", parent=self.panel)
 
     def remove_item(self):

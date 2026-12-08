@@ -73,7 +73,7 @@ class Entity:
             sides = int(parts[1])
 
             total = 0
-            for _ in range(count):
+            for i in range(count):
                 total += random.randint(1, sides)
             return total
         else:

@@ -52,6 +52,7 @@ class DamageAura:
     def use(self, enemies, log_buffer):
         for enemy in enemies[:]:
             distance = math.hypot(enemy.x - self.owner.x, enemy.y - self.owner.y)
+            # sprawdzamczy miesci sie w ucietym kole
             if distance <= self.radius:
                 # obrazenia samego przedmiotu plus rzut koscia z ataku gracza
                 item_dmg = random.randint(1, self.dps)

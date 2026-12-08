@@ -126,13 +126,10 @@ class GameManager:
             self.canvas.itemconfig(self.hp_text_id, text=f"HP: {current_hp}")
             self._last_hud_hp = current_hp
 
-        if len(self.player.inventory) > 0:
-            names = []
-            for item in self.player.inventory:
-                names.append(item.name)
+        names = []
+        for item in self.player.inventory:
+            names.append(item.name)
             inv_text = "Inventory: " + ", ".join(names)
-        else:
-            inv_text = "Inventory: empty"
 
         if self.player.potions != self._last_player_potions:
             self.canvas.itemconfig(self.healing_potion_amount, text=f"Potions: {self.player.potions}")
