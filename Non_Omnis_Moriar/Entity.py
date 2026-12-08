@@ -82,7 +82,7 @@ class Entity:
 
     # rozpatruje pojedynczy atak tej istoty na cel
     def attack_target(self, target):
-        if not self.is_alive() or not target.is_alive():
+        if not target.is_alive():
             return 0, False
 
         dmg = self.roll_dice(self.attack)

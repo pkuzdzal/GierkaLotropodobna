@@ -279,6 +279,7 @@ class Tests:
 
         wins_a = 0
         wins_b = 0
+        draw = 0
 
         for i in range(amount):
             w1 = Entity(None, 0, 0, t1["color"], t1["hp"], t1["luck"], t1["attack"], name=t1["name"])
@@ -286,16 +287,19 @@ class Tests:
 
             while w1.is_alive() and w2.is_alive():
                 w1.attack_target(w2)
-                if w2.is_alive():
-                    w2.attack_target(w1)
+                w2.attack_target(w1)
 
             if w1.is_alive():
                 wins_a += 1
-            else:
+            elif w2.is_alive():
                 wins_b += 1
+            else:
+                draw += 1
+
 
         pct_a = round((wins_a / amount) * 100, 1)
         pct_b = round((wins_b / amount) * 100, 1)
+        pct_draw = round((draw / amount) * 100, 1)
 
         report = (
             f"Wyniki po {amount} walkach:\n\n"
@@ -303,6 +307,7 @@ class Tests:
             f"  Wygrane: {wins_a} ({pct_a}%)\n\n"
             f"Wojownik B: {t2['name']} (HP: {t2['hp']}, ATK: {t2['attack']}, LUCK: {t2['luck']})\n"
             f"  Wygrane: {wins_b} ({pct_b}%)\n"
+            f"Remis: {draw} ({pct_draw}%)\n"
         )
         messagebox.showinfo("Raport z walk", report, parent=self.panel)
         self.save_test_logs(report)
